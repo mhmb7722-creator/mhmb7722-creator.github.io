@@ -832,6 +832,7 @@
   };
 
   const openInstallGuide = (trigger) => {
+    hideToast();
     const steps = el('installSteps');
     if (steps) steps.innerHTML = installGuideHTML();
     let returnFocus = trigger || document.activeElement;

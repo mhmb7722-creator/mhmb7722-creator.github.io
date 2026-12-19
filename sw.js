@@ -3,7 +3,7 @@
    Offline app shell + runtime cache for the storefront.
    Bump VERSION whenever runtime assets change.
    ============================================================ */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = `hibr-shell-${VERSION}`;
 
 const CORE_ASSETS = [
