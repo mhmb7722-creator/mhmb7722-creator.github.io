@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" role="img" aria-label="ختم حِبْر">
+  <defs>
+    <path id="stampArc" d="M 110 110 m -79 0 a 79 79 0 1 1 158 0 a 79 79 0 1 1 -158 0"/>
+  </defs>
+  <circle cx="110" cy="110" r="108" fill="#DDFB4A"/>
+  <circle cx="110" cy="110" r="103" fill="none" stroke="#141413" stroke-width="3"/>
+  <circle cx="110" cy="110" r="59" fill="none" stroke="#141413" stroke-width="1.6" stroke-dasharray="3 5"/>
+  <text font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="13.4" letter-spacing="2.4" fill="#141413">
+    <textPath href="#stampArc" startOffset="0">HIBR • SCREEN PRINTED • EST. 2022 • </textPath>
+  </text>
+  <g stroke="#141413" stroke-width="9" stroke-linecap="round" fill="none"><path d="M 85 110 L 135 110"/><path d="M 92.32 92.32 L 127.68 127.68"/><path d="M 110 85 L 110 135"/><path d="M 127.68 92.32 L 92.32 127.68"/></g>
+  <circle cx="110" cy="110" r="6.5" fill="#FF5B25"/>
+</svg>
