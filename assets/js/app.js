@@ -18,6 +18,11 @@
   const VALID_TONES = ['sun', 'coffee', 'wave', 'desert', 'black', 'olive', 'indigo', 'white', 'brick'];
   const VALID_BADGES = ['hot', 'new', 'limited', 'sale'];
   const VALID_TAGS = Object.keys(DATA.filters).filter((key) => key !== 'all');
+  const normalizeImagePath = (value) =>
+    String(value || '').replace(
+      /^assets\/images\/products\/(black|brick|coffee|desert|indigo|olive|sun|wave|white)\.jpg$/i,
+      'assets/images/products/$1.webp'
+    );
 
   const $ = (selector, ctx = document) => ctx.querySelector(selector);
   const $$ = (selector, ctx = document) => Array.from(ctx.querySelectorAll(selector));
@@ -82,6 +87,8 @@
     const badgeKind = raw.badge && VALID_BADGES.includes(raw.badge.kind) ? raw.badge.kind : 'new';
     const ratingNum = Number(raw.rating);
     const reviewsNum = Number(raw.reviews);
+    const rawImg = typeof raw.img === 'string' && raw.img.trim() ? raw.img.trim() : '';
+    const img = normalizeImagePath(rawImg) || 'assets/images/products/white.webp';
 
     return {
       id,
@@ -95,10 +102,7 @@
       tone: VALID_TONES.includes(raw.tone) ? raw.tone : 'white',
       color: String(raw.color || '').trim() || 'أوف وايت',
       colorHex: /^#[0-9a-fA-F]{6}$/.test(String(raw.colorHex)) ? String(raw.colorHex) : '#E8E1D5',
-      img:
-        typeof raw.img === 'string' && raw.img.trim()
-          ? raw.img.trim()
-          : 'assets/images/products/white.jpg',
+      img,
       rating: Number.isFinite(ratingNum) && ratingNum > 0 ? Math.min(5, ratingNum) : 5,
       reviews: Number.isFinite(reviewsNum) && reviewsNum >= 0 ? Math.round(reviewsNum) : 0,
       desc: String(raw.desc || '').trim() || 'قطعة قطنية مستوردة بتصميم أصلي من حِبر.',
@@ -204,7 +208,7 @@
           ${ICONS.heart}
         </button>
         <button class="media-image-btn" type="button" data-view="${esc(product.id)}" aria-label="نظرة سريعة على تيشيرت ${safeName}">
-          <img src="${esc(product.img)}" width="960" height="1200" alt="تيشيرت ${safeName} — ${esc(product.cat)}" loading="${index < 3 ? 'eager' : 'lazy'}" decoding="async">
+          <img src="${esc(product.img)}" width="600" height="750" alt="تيشيرت ${safeName} — ${esc(product.cat)}" loading="lazy" decoding="async">
         </button>
         <button class="quick-view-btn" type="button" data-view="${esc(product.id)}">${ICONS.eye} نظرة سريعة</button>
       </div>
@@ -375,7 +379,7 @@
       .map(
         (product) => `<article class="wish-item" data-wish-item="${esc(product.id)}">
           <div class="wish-thumb tone-${esc(product.tone)}">
-            <img src="${esc(product.img)}" width="960" height="1200" alt="" loading="lazy" decoding="async">
+            <img src="${esc(product.img)}" width="600" height="750" alt="" loading="lazy" decoding="async">
           </div>
           <div class="wish-item-info">
             <h3>${esc(product.name)}</h3>
@@ -460,7 +464,7 @@
     if (!product) return '';
     return `<div class="cart-item">
       <div class="cart-thumb tone-${esc(product.tone)}">
-        <img src="${esc(product.img)}" width="960" height="1200" alt="" loading="lazy" decoding="async">
+        <img src="${esc(product.img)}" width="600" height="750" alt="" loading="lazy" decoding="async">
       </div>
       <div class="cart-item-info">
         <div class="ci-top">
@@ -897,13 +901,52 @@
     }
   }
 
+  const canWarmCache = () => {
+    const connection = navigator.connection;
+    if (!connection) return true;
+    if (connection.saveData) return false;
+    return !/(^|-)(slow-)?2g$/.test(connection.effectiveType || '');
+  };
+
+  let cacheWarming = false;
+  const warmOfflineImages = () => {
+    if (cacheWarming || !canWarmCache()) return;
+    cacheWarming = true;
+    const urls = products
+      .map((product) => product.img)
+      .filter((src) => typeof src === 'string' && src && !/^data:/i.test(src))
+      .map((src) => {
+        try {
+          return new URL(src, window.location.href).href;
+        } catch (error) {
+          return '';
+        }
+      })
+      .filter(Boolean);
+    if (!urls.length) return;
+
+    const send = () => {
+      navigator.serviceWorker.ready
+        .then((registration) => {
+          const worker = registration.active || navigator.serviceWorker.controller;
+          if (worker) worker.postMessage({ type: 'WARM_ASSETS', urls });
+        })
+        .catch(() => undefined);
+    };
+    const schedule = window.requestIdleCallback || ((fn) => window.setTimeout(fn, 1800));
+    schedule(send, { timeout: 3000 });
+  };
+
   const registerServiceWorker = () => {
     if (!('serviceWorker' in navigator)) return;
     const secure =
       window.location.protocol === 'https:' ||
       ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
     if (!secure) return;
-    navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => undefined);
+    navigator.serviceWorker
+      .register('sw.js', { scope: './' })
+      .then(() => warmOfflineImages())
+      .catch(() => undefined);
   };
 
   if (document.readyState === 'complete') registerServiceWorker();
@@ -1165,7 +1208,7 @@
       tone: el('adTone').value,
       color: el('adColor').value.trim(),
       colorHex: el('adColorHex').value,
-      img: adminDraftImg || adminBaseImg || 'assets/images/products/white.jpg',
+      img: adminDraftImg || adminBaseImg || 'assets/images/products/white.webp',
       rating: ratingRaw === '' ? 5 : Number(ratingRaw),
       reviews: reviewsRaw === '' ? 0 : Number(reviewsRaw),
       desc: el('adDesc').value.trim(),

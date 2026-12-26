@@ -30,11 +30,12 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="assets/icons/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/fonts/fonts.css">
-  <link rel="stylesheet" href="assets/css/base.css">
-  <link rel="stylesheet" href="assets/css/sections.css">
-  <link rel="stylesheet" href="assets/css/overlays.css">
-  <link rel="stylesheet" href="assets/css/responsive.css">
+  <link rel="preload" as="image" href="assets/images/products/sun.webp" type="image/webp" fetchpriority="high">
+  <link rel="stylesheet" href="assets/fonts/fonts.css?v=3">
+  <link rel="stylesheet" href="assets/css/base.css?v=3">
+  <link rel="stylesheet" href="assets/css/sections.css?v=3">
+  <link rel="stylesheet" href="assets/css/overlays.css?v=3">
+  <link rel="stylesheet" href="assets/css/responsive.css?v=3">
   <script>
     (function () {
       try {
@@ -142,7 +143,7 @@
           <div class="hero-visual">
             <div class="hero-ring" aria-hidden="true"></div>
             <div class="hero-sun" aria-hidden="true"></div>
-            <img class="hero-tee" id="heroImg" src="assets/images/products/sun.jpg" width="960" height="1200" alt="تيشيرت «شمس برتقال» الواسع بطبعة شمس برتقالية مشرقة">
+            <img class="hero-tee" id="heroImg" src="assets/images/products/sun.webp" width="600" height="750" alt="تيشيرت «شمس برتقال» الواسع بطبعة شمس برتقالية مشرقة" fetchpriority="high" decoding="async">
             <img class="spin-badge" src="assets/images/stamp.svg" width="136" height="136" alt="" aria-hidden="true">
             <span class="hero-pill"><span class="pulse-dot" aria-hidden="true"></span> قطن مستورد ١٠٠٪</span>
             <button class="hero-product" id="heroProduct" type="button" data-view="sun" aria-label="نظرة سريعة على تيشيرت شمس برتقال — ٧٬٥٠٠ ر.ي">
@@ -295,7 +296,7 @@
           <div class="drop-visual">
             <span class="drop-watermark" aria-hidden="true" dir="ltr">97</span>
             <span class="drop-sticker">١٠٠ قطعة فقط</span>
-            <img id="dropImg" src="assets/images/products/desert.jpg" width="960" height="1200" alt="تيشيرت صحراء ٩٧ بلون الرمل وطبعة غروب ريترو برتقالية" loading="lazy">
+            <img id="dropImg" src="assets/images/products/desert.webp" width="600" height="750" alt="تيشيرت صحراء ٩٧ بلون الرمل وطبعة غروب ريترو برتقالية" loading="lazy" decoding="async">
             <span class="drop-tag" id="dropTag">إصدار محدود · ريترو</span>
           </div>
 
@@ -737,7 +738,7 @@
       </button>
       <div class="qv-media tone-sun" id="qvMedia">
         <span class="badge" id="qvBadge" hidden></span>
-        <img id="qvImg" src="assets/images/products/sun.jpg" width="960" height="1200" alt="">
+        <img id="qvImg" src="assets/images/products/sun.webp" width="600" height="750" alt="" loading="lazy" decoding="async">
         <span class="qv-media-note">HIBR ORIGINAL · قطن مستورد</span>
       </div>
       <div class="qv-info">
@@ -1020,7 +1021,7 @@
     <svg class="install-fab-dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 11 4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/></svg>
   </button>
 
-  <script src="assets/js/data.js" defer></script>
-  <script src="assets/js/app.js" defer></script>
+  <script src="assets/js/data.js?v=3" defer></script>
+  <script src="assets/js/app.js?v=3" defer></script>
 </body>
 </html>

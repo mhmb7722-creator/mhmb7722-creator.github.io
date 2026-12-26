@@ -1,53 +1,93 @@
 /* ============================================================
    حِبْر (HIBR) — Service Worker
-   Offline app shell + runtime cache for the storefront.
+   Quick first load on mobile data + offline app shell.
+   Only the light core is precached; product photos are cached
+   on demand (and warmed in the background on capable connections).
    Bump VERSION whenever runtime assets change.
    ============================================================ */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = `hibr-shell-${VERSION}`;
+const NAV_TIMEOUT = 2500;
 
 const CORE_ASSETS = [
-  './',
   './index.html',
   './manifest.webmanifest',
   './favicon.svg',
-  './assets/icons/favicon-32.png',
-  './assets/icons/apple-touch-icon.png',
-  './assets/icons/icon-192.png',
-  './assets/icons/icon-512.png',
-  './assets/icons/icon-maskable-192.png',
-  './assets/icons/icon-maskable-512.png',
-  './assets/css/base.css',
-  './assets/css/sections.css',
-  './assets/css/overlays.css',
-  './assets/css/responsive.css',
-  './assets/fonts/fonts.css',
+  './assets/fonts/fonts.css?v=3',
   './assets/fonts/alexandria-arabic.woff2',
-  './assets/fonts/alexandria-latin.woff2',
   './assets/fonts/ibm-plex-sans-arabic-arabic.woff2',
-  './assets/fonts/ibm-plex-sans-arabic-latin.woff2',
-  './assets/js/data.js',
-  './assets/js/app.js',
+  './assets/css/base.css?v=3',
+  './assets/css/sections.css?v=3',
+  './assets/css/overlays.css?v=3',
+  './assets/css/responsive.css?v=3',
+  './assets/js/data.js?v=3',
+  './assets/js/app.js?v=3',
   './assets/images/stamp.svg',
-  './assets/images/products/sun.jpg',
-  './assets/images/products/coffee.jpg',
-  './assets/images/products/wave.jpg',
-  './assets/images/products/desert.jpg',
-  './assets/images/products/black.jpg',
-  './assets/images/products/olive.jpg',
-  './assets/images/products/indigo.jpg',
-  './assets/images/products/white.jpg',
-  './assets/images/products/brick.jpg',
+  './assets/images/products/sun.webp',
 ];
 
 /* Cache each asset independently so one missing file never blocks install. */
 const cacheAsset = (cache, url) =>
-  fetch(new Request(url, { cache: 'reload' }))
+  fetch(url)
     .then((response) => {
       if (response && response.ok) return cache.put(url, response);
       return undefined;
     })
     .catch(() => undefined);
+
+/* Fill the cache with extra photos after the page is interactive. */
+const warmAssets = async (urls) => {
+  if (!Array.isArray(urls) || !urls.length) return;
+  const cache = await caches.open(CACHE);
+  for (const raw of urls.slice(0, 30)) {
+    try {
+      const target = new URL(raw, self.registration.scope);
+      if (target.origin !== self.location.origin) continue;
+      const hit = await cache.match(target.href);
+      if (hit) continue;
+      const response = await fetch(target.href);
+      if (response && response.ok) await cache.put(target.href, response);
+    } catch (error) {
+      /* A failed warm-up must never break the app. */
+    }
+  }
+};
+
+const storeResponse = (cache, request, response) => {
+  if (response && response.ok && response.type === 'basic') {
+    cache.put(request, response.clone()).catch(() => undefined);
+  }
+};
+
+const handleNavigation = (event, request) => {
+  const cacheReady = caches.open(CACHE);
+  const network = fetch(request).then((response) => {
+    if (response && response.ok) {
+      cacheReady
+        .then((cache) => cache.put('./index.html', response.clone()))
+        .catch(() => undefined);
+    }
+    return response;
+  });
+  network.catch(() => undefined);
+
+  event.respondWith(
+    (async () => {
+      const cache = await cacheReady;
+      const cached = await cache.match('./index.html');
+      if (!cached) {
+        try {
+          return await network;
+        } catch (error) {
+          return Response.error();
+        }
+      }
+      const timeout = new Promise((resolve) => setTimeout(() => resolve(null), NAV_TIMEOUT));
+      const fresh = await Promise.race([network.catch(() => null), timeout]);
+      return fresh || cached;
+    })()
+  );
+};
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -74,7 +114,14 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data === 'SKIP_WAITING') self.skipWaiting();
+  const data = event.data || {};
+  if (data === 'SKIP_WAITING') {
+    self.skipWaiting();
+    return;
+  }
+  if (data && data.type === 'WARM_ASSETS') {
+    event.waitUntil(warmAssets(data.urls));
+  }
 });
 
 self.addEventListener('fetch', (event) => {
@@ -84,46 +131,24 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  /* Pages: network first so fresh content arrives, offline falls back to the shell. */
+  /* Pages: fresh HTML when the network is quick, cached shell if it is slow or offline. */
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches
-              .open(CACHE)
-              .then((cache) => cache.put(request, copy))
-              .catch(() => undefined);
-          }
-          return response;
-        })
-        .catch(() =>
-          caches
-            .match(request)
-            .then((cached) => cached || caches.match('./index.html'))
-            .then((cached) => cached || caches.match('./'))
-        )
-    );
+    handleNavigation(event, request);
     return;
   }
 
   /* Static assets: cache first for instant loads and offline use. */
   event.respondWith(
-    caches.match(request).then((cached) => {
+    caches.open(CACHE).then(async (cache) => {
+      const cached = await cache.match(request);
       if (cached) return cached;
-      return fetch(request)
-        .then((response) => {
-          if (response && response.ok && response.type === 'basic') {
-            const copy = response.clone();
-            caches
-              .open(CACHE)
-              .then((cache) => cache.put(request, copy))
-              .catch(() => undefined);
-          }
-          return response;
-        })
-        .catch(() => cached);
+      try {
+        const response = await fetch(request);
+        storeResponse(cache, request, response);
+        return response;
+      } catch (error) {
+        return cached || Response.error();
+      }
     })
   );
 });
